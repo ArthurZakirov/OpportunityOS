@@ -11,7 +11,8 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/job-application-operator/scripts"))
 from application_pool import dispatch
-from application_owners import Owner, run_owners
+from profile_owner import ProfileOwner
+from application_owners import run_owners
 
 
 class Fixture:
@@ -42,10 +43,10 @@ class Fixture:
                     self.posts.append(n)
                 return await r.fulfill(content_type="text/html", body="Receipt " + key if valid else "Invalid")
             await r.fulfill(content_type="text/html", body=f"""
-                <title>Fixture {n}</title><form method=post enctype="multipart/form-data">
+                <title>Fixture {n}</title><h1>Fixture {n}</h1><form method=post enctype="multipart/form-data">
                 <label>Name<input name=person required></label>
-                <label>Document<input name=document type=file required></label>
-                <input name=proof type=hidden><button>Submit</button></form>
+                <label>Resume<input name=document type=file required></label>
+                <input name=proof type=hidden><button type=submit>Submit application</button></form>
                 <script>const file=document.querySelector('[type=file]');
                 file.onchange=async()=>document.querySelector('[name=proof]').value=await file.files[0].text();
                 </script>""")
@@ -56,15 +57,16 @@ class Fixture:
         claim, = dispatch(self.db, dict(op="claim", batch="fixture", capacity=100), self.log)
         tab = f"fixture-{n}"
         dispatch(self.db, dict(op="tab", id=claim["id"], tab=tab, claim=claim["claim"]))
-        return Owner(self.db, self.log, claim, page, tab, url, [
-            ("text", "input[name=person]", ["name"], True),
-            ("file", "input[name=document]", ["cv"], True),
-            ("submit", "button", [], True)], ["Receipt " + key], self.root / "pause",
-            authorized_urls={(url, url)}, answers={"name": key},
-            documents={"cv": (doc, hashlib.sha256(doc.read_bytes()).hexdigest())},
+        return ProfileOwner(self.db, self.log, claim, page, tab, url, [],
+            ["Receipt " + key], self.root / "pause", authorized_urls={(url, url)},
+            snapshot=({"person": {"name": key}}, {"preferences": {"locations": {"remote": True}}},
+                      {"roleFilters": {"locationRules": {}}, "fieldPolicies": {"items": [
+                dict(canonicalKey="person.name", valueRef="person.name", autoFill=True,
+                     fieldClass="confirmed", aliases=["Name"])]}}),
+            documents={"resume": (doc, hashlib.sha256(doc.read_bytes()).hexdigest())},
+            title=f"Fixture {n}", listing="Synthetic eligible job.",
             briefing="Local synthetic form only. Fully authorized and eligible. Complete all actions now.",
             fresh=lambda: True, rank=n)
-
 
 @unittest.skipUnless(os.environ.get("TEST_CHROMIUM"), "offline Chromium required")
 class OwnerTest(unittest.IsolatedAsyncioTestCase):
@@ -78,6 +80,21 @@ class OwnerTest(unittest.IsolatedAsyncioTestCase):
         self.addAsyncCleanup(browser.close)
         self.fixture = Fixture(Path(tmp.name), browser)
         self.addCleanup(self.fixture.db.close)
+
+    async def test_changed_form_and_wrong_letter(self):
+        o = await self.fixture.owner(2)
+        await o.handle(dict(action="open"))
+        self.assertTrue(o.mapped)
+        await o.page.locator("label").last.evaluate("e=>e.firstChild.data='Cover letter'")
+        o.documents["letter"] = o.documents["resume"]
+        o.letter_for = ("different-job", o.documents["letter"][1])
+        with self.assertRaises(ValueError):
+            await o.discover()
+        o.letter_for = (o.job["url"], o.documents["letter"][1])
+        self.assertEqual((await o.discover())[1][2], ["letter"])
+        with self.assertRaises(ValueError):
+            await o.handle(dict(action="fill", fields={"0": "person.name"}))
+        self.assertFalse(self.fixture.posts)
 
     async def test_guards(self):
         o = await self.fixture.owner(1)
@@ -96,10 +113,10 @@ class OwnerTest(unittest.IsolatedAsyncioTestCase):
         await other.close()
         o.pause.touch()
         with self.assertRaises(ValueError):
-            await act(dict(action="fill", fields={"0": "name"}))
+            await act(dict(action="fill", fields={"0": "person.name"}))
         o.pause.unlink()
-        await act(dict(action="fill", fields={"0": "name"}))
-        await act(dict(action="upload", control=1, document="cv"))
+        await act(dict(action="fill", fields={"0": "person.name"}))
+        await act(dict(action="upload", control=1, document="resume"))
         await act(dict(action="validate"))
         await act(dict(action="submit", control=2))
         with self.assertRaises(ValueError):
