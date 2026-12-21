@@ -87,6 +87,14 @@ The agent may submit only if all conditions are true:
 - no field conflicts with the user's private policy
 - the current site does not prohibit the intended automation mode according to available instructions or terms surfaced during the flow
 
+## New-account safeguards
+
+Preparation workers never register, sign in or handle credentials. Park the job for the coordinator. Respect `stopOnLoginCreation` by stopping before creation and requiring separate, explicit authorization for that portal. Permission to prepare or submit does not imply registration permission.
+
+Only the coordinator may proceed when registration is mandatory, the portal permits it, no existing account or pending attempt is indicated, and the user has authorized this new account. Serialize access across the entire portal, including related login domains. Recheck account state after taking ownership. Stop for uncertainty, existing accounts, CAPTCHA, MFA, email verification or an unavailable secure input path. Never attempt account recovery or create another account automatically.
+
+Use a fresh cryptographically random password for each authorized registration, generated inside a trusted transient secret-input operation that meets the portal rules. Keep it only in memory through confirmation. Disable password saving, traces, recordings and screenshots. Never expose it to prompts, command arguments, clipboard, logs, files, reports or the ledger. Discard it immediately. If these conditions cannot be guaranteed, hand off to the user. Registration never grants application submission rights.
+
 ## Hard Stops
 
 Stop the affected application and ask the user if any of these occur. In a batch, park its draft and continue independent jobs unless the blocker affects them too.
@@ -94,7 +102,7 @@ Stop the affected application and ask the user if any of these occur. In a batch
 - CAPTCHA
 - MFA
 - login required and no active session exists
-- account creation required
+- required registration without the [new-account safeguards](#new-account-safeguards), or an existing or ambiguous account during registration
 - payment or billing
 - unclear legal question
 - export-control or defense nationality restriction

@@ -1,5 +1,5 @@
 """Use only synthetic controls and offline Chromium. Never call a model."""
-import json
+import asyncio
 import os
 from pathlib import Path
 import sqlite3
@@ -8,10 +8,10 @@ import sys
 import tempfile
 import threading
 import unittest
-from unittest.mock import patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from test_application_pool import dispatch, item
-from run_workers import isolated_page, prepare, run
+from run_workers import AccountHandoff, PreparationBrowser, prepare, run
 
 
 class WorkerTest(unittest.TestCase):
@@ -67,27 +67,74 @@ class WorkerTest(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("TEST_CHROMIUM"), "set TEST_CHROMIUM for offline browser test")
     def test_same_origin_isolation(self):
-        rendezvous = threading.Barrier(3, timeout=30)
-        def handle(job):
-            value = str(job["id"])
-            with isolated_page(os.environ["TEST_CHROMIUM"]) as page:
-                page.context.set_offline(True)
-                page.route("**/*", lambda route: route.fulfill(
-                    content_type="text/html", body="<form><input id='first'><textarea></textarea></form>"))
-                page.goto("https://fixture.invalid/form")
-                assert not page.evaluate("localStorage.length") and not page.context.cookies()
-                page.fill("#first", value)
-                page.fill("textarea", "draft " + value)
-                page.evaluate("v => {localStorage.setItem('test',v);document.cookie='owner='+v}", value)
-                rendezvous.wait()
-                assert page.input_value("#first") == value
-                assert page.input_value("textarea") == "draft " + value
-                assert page.evaluate("localStorage.test") == value
-                assert page.evaluate("document.cookie") == "owner=" + value
-            return "isolation verified"
-        run(self.path, self.ctx, "demo", 3, 3, 6, handle)
+        dispatch(self.db, dict(op="add", batch="demo", items=[item(i) for i in range(6, 24)]), self.log)
+
+        async def exercise():
+            async with PreparationBrowser.launch(os.environ["TEST_CHROMIUM"], 20) as service:
+                async with service.exclusive_portal("Example.invalid"):
+                    with self.assertRaises(ValueError):
+                        async with service.exclusive_portal("example.invalid."):
+                            self.fail("overlapping login")
+                from playwright.async_api import Route
+                probe = dict(id=777, claim="probe", url="https://fixture.invalid/jobs/777")
+                response = Mock(status=200, headers={"content-type": "text/html"})
+                response.body = AsyncMock(return_value=b"<p>fixture text</p><script>location='/wrong'</script>")
+                with patch.object(Route, "fetch", new=AsyncMock(return_value=response)) as fetch:
+                    self.assertEqual(await service.inspect(probe), "fixture text")
+                    fetch.assert_awaited_once_with(max_redirects=0, timeout=25000)
+                    response.body.return_value = b"<input type=password>"
+                    for _ in range(2):
+                        with self.assertRaises(AccountHandoff):
+                            await service.inspect(probe)
+                    self.assertEqual(fetch.await_count, 2)
+                self.assertFalse(service.browser.contexts)
+                ready = asyncio.Event()
+                pinned = {}
+
+                async def form(job):
+                    async with service.pinned(job) as page:
+                        await page.context.set_offline(True)
+                        await page.route("**/*", lambda route: route.fulfill(
+                            content_type="text/html", body="<form><input id='first'><textarea></textarea></form>"))
+                        await page.goto(job["url"])
+                        service.verify(job, page)
+                        assert not await page.evaluate("localStorage.length") and not await page.context.cookies()
+                        value = str(job["id"])
+                        await page.fill("#first", value)
+                        await page.fill("textarea", "draft " + value)
+                        await page.evaluate("v => {localStorage.setItem('test',v);document.cookie='owner='+v}", value)
+                        if not ready.is_set():
+                            pinned[value] = page
+                            if len(pinned) == 20:
+                                self.assertEqual(len(service.browser.contexts), 20)
+                                ready.set()
+                            await asyncio.wait_for(ready.wait(), 40)
+                            other = next(p for p in pinned.values() if p != page)
+                            with self.assertRaises(ValueError):
+                                service.verify(job, other)
+                        with self.assertRaises(ValueError):
+                            service.verify(dict(job, claim="stale"), page)
+                        service.verify(job, page)
+                        assert await page.input_value("#first") == value
+                        assert await page.input_value("textarea") == "draft " + value
+                        assert await page.evaluate("localStorage.test") == value
+                        assert await page.evaluate("document.cookie") == "owner=" + value
+                        return "isolation verified"
+
+                def handle(job):
+                    return asyncio.run_coroutine_threadsafe(form(job), service.loop).result(timeout=60)
+
+                await asyncio.to_thread(run, self.path, self.ctx, "demo", 20, 20, 24, handle)
+                self.assertEqual(len(pinned), 20)
+                self.assertFalse(service.pages)
+                self.assertFalse(service.browser.contexts)
+                with self.assertRaises(ValueError):
+                    await service.inspect(dict(id=99, claim="fake", url="https://de.linkedin.com/jobs/view/1"))
+                self.assertFalse(service.browser.contexts)
+
+        asyncio.run(exercise())
         rows = dispatch(self.db, {"op": "status"})
-        self.assertEqual([r["checkpoint"] for r in rows], ["isolation verified"] * 6)
+        self.assertEqual([r["checkpoint"] for r in rows], ["isolation verified"] * 24)
 
 
 if __name__ == "__main__":
