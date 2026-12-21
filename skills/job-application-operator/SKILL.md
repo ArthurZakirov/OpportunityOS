@@ -9,7 +9,7 @@ description: Coordinate parallel job applications with independent workers and c
 
 Use this skill when applying to jobs, inspecting application forms, filling application fields, uploading documents, saving learned answers, or logging application outcomes.
 
-For batches or parallel work, follow [Parallel applications](references/parallel-applications.md) before opening forms. The coordinator dispatches one posting per fresh worker and refills free slots on completion or blockage. Each worker uses the single-application workflow below. For delegated execution the coordinator assigns jobs and tracks outcomes only. Each authorized worker owns one isolated application through receipt verification. Keep shared logs serialized. CLI wrappers manage their own queue claims. Check the existing queue and private submission history for duplicates even on a single-job handoff.
+For batches or parallel work, follow [Parallel applications](references/parallel-applications.md) before opening forms. Use the [owner CLI](scripts/owner_run.py) for exact-scope delegation. Start with preview. Never generate per-posting dispatcher scripts or relay private answers through another chat. The coordinator dispatches one posting per fresh worker and refills free slots on completion or blockage. Each worker uses the single-application workflow below. For delegated execution the coordinator assigns jobs and tracks outcomes only. Each authorized worker owns one isolated application through receipt verification. Keep shared logs serialized. CLI wrappers manage their own queue claims. Check the existing queue and private submission history for duplicates even on a single-job handoff.
 
 ## 🔎 Verify the private source
 
@@ -72,7 +72,7 @@ Default to assisted review unless private policy enables autonomous submission.
 
 For a standing policy, autonomous submission requires explicit user authorization and `submission.autoSubmitAllowed: true`. It is allowed only when `submission.defaultMode` is `auto_submit_when_fully_answerable` and all required fields, documents, filters, and blocker checks pass.
 
-An explicit one-run instruction naming the exact postings and delegating submission to individual workers may supersede assisted review for those postings only. Bind that grant to the exact URLs in memory. Do not edit the private defaults. Preserve every other restriction, including field permissions, site rules, eligibility and uncertainty locks. Without that specific grant use the standing policy.
+An explicit one-run instruction naming the exact postings and delegating submission to individual workers may supersede assisted review for those postings only. Bind the explicit time-limited grant to the exact scope digest and private revision. Revocation or any change stops further actions. Do not edit the private defaults. Preserve every other restriction, including field permissions, site rules, eligibility and uncertainty locks. Without that specific grant use the standing policy.
 
 Filling and submitting are separate permissions. In assisted review, apply authorized known answers without asking again. Never interpret permission to fill as permission to submit.
 

@@ -16,11 +16,11 @@ def rpc(request, endpoint):
             "description": ("Operate only your assigned form. open first. inspect lists controls. "
                             "fill takes fields mapping control numbers to approved answer keys. "
                             "upload takes control and document. validate before submit. "
-                            "submit takes control, then verify or park with reason."),
+                            "prepare applies all mapped answers and uploads then validates without submission. submit takes control then verify or park."),
             "inputSchema": {"type": "object", "required": ["action"],
                             "additionalProperties": False, "properties": {
                 "action": {"type": "string", "enum": ["open", "inspect", "fill", "upload",
-                                                       "validate", "submit", "verify", "park"]},
+                                                       "validate", "submit", "verify", "park", "next", "context", "prepare"]},
                 "fields": {"type": "object", "additionalProperties": {"type": "string"}},
                 "control": {"type": "integer"}, "document": {"type": "string"},
                 "reason": {"type": "string"}}}}]}

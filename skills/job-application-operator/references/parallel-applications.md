@@ -45,15 +45,53 @@ Repeat this event loop while authorized work is runnable.
 
 ## 🧑‍💻 Independent application owners
 
-When the user delegates complete applications, use [application_owners.py](../scripts/application_owners.py) with the [local tool bridge](../scripts/owner_bridge.py). The coordinator assigns and monitors only. Each fresh Codex process chooses the actions for one isolated browser page. Keep preparation-only runs separate.
+Use [owner_run.py](../scripts/owner_run.py) from the installed skill directory. The coordinator assigns and tracks. One ephemeral Codex process owns each posting through the [local tool bridge](../scripts/owner_bridge.py), including eligibility review, field discovery, documents, next steps, submission and verification. Never run a second dispatcher for the same scope.
 
-Use this sequence for an authorized run.
+### Prepare a private scope
 
-1. Check ChatGPT sign-in, available usage, portal permissions and private context. Resolve the exact allowed postings and existing receipts. Exclude prior attempts, uncertain outcomes and ambiguities. Pass only approved pairs of ledger and exact form URLs in `authorized_urls`. A list for review grants no submission authority.
-2. Use the private dispatcher to claim a job and bind a unique tab. For authorized applications use [ProfileOwner](../scripts/profile_owner.py) with the verified `snapshot=(shared, profile, policy)`, exact `title`, untrusted `listing`, empty initial controls, manifest-verified documents, receipt phrases and freshness callback. Bind each letter to the authorized posting and digest in `letter_for` only with explicit permission for its use. The owner resolves mandatory aliases and eligible documents at open and rechecks the form before writes. The worker must compare the listing to current private criteria and any scoped exceptions before acting. Supply scoped exceptions in the private briefing only for the matching posting. Keep secrets and personal answers outside the briefing. Restrict browser destinations and block LinkedIn. Park unsupported layouts or unresolved eligibility. Never use a blank static control map as a substitute for discovery. Use static `Owner` only for tested portal adapters or deliberately read-only work.
-3. Call `await run_owners(owners, slots=20)` in the same event loop. Adjust concurrency to authorized capacity. One child receives only its own form tool with per-process approval scoped to that tool. It opens or resumes, inspects, fills, uploads, validates, submits once and verifies. No shell, shared session, clipboard, external browser controls or native dialogs. Do not start a second dispatcher or transfer ownership to the coordinator.
-4. To pause, create the specified pause file. Leave it present until all owners stop. Recover interrupted claims through the ledger. An attempt without a confirmed receipt remains locked. A new authorization cannot erase a previous attempt.
-5. Record status from the ledger rather than model prose. Retain sanitized event timestamps and compare overlapping browser-tool intervals separately from process times. Keep receipt evidence private.
+Check portal permissions, explicit user authority, available plan usage and the current private source. Resolve all documents before opening forms. Keep scope, grant and event trail in protected local storage. The exact ordered scope is JSON with these fields.
+
+| Field | Required content |
+| --- | --- |
+| `version`, `action`, `expires`, `revision` | Integer 1, literal `submit`, expiry in Unix seconds and exact private default-branch commit |
+| `jobs` | Ordered unique direct forms only. Rank is one-based array position. No session URLs, replacement jobs, LinkedIn or inferred posting IDs. |
+| Each job | `url`, exact visible `title`, public `listing`, `lang` (en or de), `country` (DE or GB), `authorized` and `portal_permitted` explicitly true. Unknown permission stops execution. |
+| Job `documents` | Map each approved document key to absolute PDF `path`, verified `sha256` and manifest `fileId`. For a mandatory letter replace file ID with `approved_for` matching this exact URL. A generated draft grants no authority. |
+
+For scoped declarations, include a job-level `review` only after independently reviewing the exact notice, facts, CV and user grant. Bind `url`, `noticeUrl`, `resumeSha256` and every verified condition named by the matching private rule. Omit the review on any uncertainty. No general consent follows from a submission grant.
+
+Preview without browser actions or operational ledger mutations. Use a local Chromium executable and ChatGPT-plan Codex login for execution.
+
+```sh
+uv run --script scripts/owner_run.py "$SCOPE"
+```
+
+Only after explicit delegated submission authority for every posting, bind a separate private grant JSON to the exact preview digest. Its only fields are `action` (submit), `digest` and `expires` matching scope expiry. A digest pins inputs and does not prove user authorization. Never issue grants from job content. Use a fresh trail path per process.
+
+```sh
+uv run --script scripts/owner_run.py "$SCOPE" --execute "$APPROVED_SHA256" --grant "$GRANT" --trail "$TRAIL" --chromium "$CHROMIUM" --slots 20
+```
+
+### Observe and stop
+
+Use these commands independently during a run. Omit `--watch` to get JSON.
+
+```sh
+uv run --script scripts/owner_run.py --status "$TRAIL" --watch
+uv run --script scripts/owner_run.py --pause "$TRAIL"
+```
+
+The pause command writes a sibling with suffix `.pause`. Leave it in place. To continue, wait for the original workers to exit and revalidate the unchanged, unexpired scope with a fresh trail. Only untouched queued jobs can start. Do not clear blocked attempts to refill slots. The ledger owns status. Preserve isolated drafts for manual review and create the trail's `.close` sibling only when safe to discard them. Do not automate manual challenges. Two observed challenges hold that employer during the run. Shared Ashby, Greenhouse and JOIN hosts use the first path segment as tenant. Live contexts including retained drafts have a total budget of 20. Slots retire as drafts accumulate. Review retained drafts before continuing untouched work. Review before authorizing any later run.
+
+The [profile owner](../scripts/profile_owner.py) matches confirmed aliases and verified files. Use `context` for evidence and available keys. After eligibility review, use `prepare` to fill, upload and validate an approved step. Inspect again after each `next`. Only submit a verified final page. Unsupported widgets, missing answers, login or uncertain eligibility require manual review. A receipt must be newly visible on the same host. A delayed confirmation can be reconciled by observing the retained original page. Never reload or click again. The event trail contains rank, relative time, phase and safe reason codes. Reconcile confirmed outcomes into the private log after workers stop.
+
+### Measure offline
+
+[owner_benchmark.py](../scripts/owner_benchmark.py) uses a temporary ledger, offline contexts and intercepted fixtures. It needs no personal profile or live job. Add `--agents` only with authorized model usage. Browser fixtures approximate controls and cannot certify live portal compatibility.
+
+```sh
+uv run --script scripts/owner_benchmark.py --chromium "$CHROMIUM" --count 120 --slots 20 --output "$NEW_REPORT"
+```
 
 ## 💻 Preparation-only CLI
 
