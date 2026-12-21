@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate materialized private job-application context without printing secrets."""
+"""Validate current private job-application context without printing secrets."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 from pathlib import Path
 
 
@@ -17,10 +18,6 @@ def read_text(path: Path) -> str:
         return path.read_text()
 
 
-def env_path(name: str, default: Path) -> Path:
-    return Path(os.environ.get(name, str(default))).expanduser()
-
-
 def has_top_level_key(text: str, key: str) -> bool:
     return re.search(rf"^{re.escape(key)}\s*:", text, re.MULTILINE) is not None
 
@@ -29,7 +26,7 @@ def current_paths_from_manifest(text: str) -> list[str]:
     values: list[str] = []
     for match in re.finditer(r"^\s*currentPath\s*:\s*(.+?)\s*$", text, re.MULTILINE):
         raw = match.group(1).strip().strip('"').strip("'")
-        if raw:
+        if raw and raw != "null":
             values.append(raw)
     return values
 
@@ -53,16 +50,24 @@ def validate_jsonl(path: Path, errors: list[str]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--private-home", default=os.environ.get("SELF_SOURCE_HOME", str(Path.home() / ".config/self-source")))
+    parser.add_argument("--private-home", default=os.environ.get("SELF_SOURCE_HOME", str(Path.home() / "Repos/self-source")))
     args = parser.parse_args()
 
     private_home = Path(args.private_home).expanduser()
+    checker = Path(__file__).resolve().parents[1] / "skills/job-application-operator/scripts/check_context.py"
+    result = subprocess.run(
+        ["uv", "run", "--script", str(checker)],
+        env={**os.environ, "SELF_SOURCE_REPO": str(private_home)},
+        stdout=subprocess.DEVNULL,
+    )
+    if result.returncode:
+        return result.returncode
     shared_profile = private_home / "shared" / "personal-profile.yaml"
     job_home = private_home / "job-applications"
-    profile = env_path("AGENTDESK_PROFILE_PATH", job_home / "application-profile.yaml")
-    manifest = env_path("AGENTDESK_DOCUMENT_MANIFEST_PATH", job_home / "document-manifest.yaml")
-    field_policy = env_path("AGENTDESK_FIELD_POLICY_PATH", job_home / "field-answer-policy.yaml")
-    log_path = env_path("AGENTDESK_APPLICATION_LOG_PATH", job_home / "application-log.jsonl")
+    profile = job_home / "application-profile.yaml"
+    manifest = job_home / "document-manifest.yaml"
+    field_policy = job_home / "field-answer-policy.yaml"
+    log_path = job_home / "application-log.jsonl"
 
     errors: list[str] = []
     statuses: list[tuple[str, Path, bool]] = [
@@ -98,8 +103,7 @@ def main() -> int:
         for raw_path in current_paths_from_manifest(text):
             expanded = Path(os.path.expandvars(raw_path)).expanduser()
             document_summary.append({"path": str(expanded), "exists": expanded.exists()})
-            if not expanded.exists():
-                errors.append(f"Referenced document is missing: {expanded}")
+            # Remote availability is checked when a specific upload is requested.
 
     if field_policy.exists():
         text = read_text(field_policy)
