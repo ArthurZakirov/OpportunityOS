@@ -32,7 +32,7 @@ printf '%s\n' '{"op":"claim","batch":"example","target":10,"capacity":3,"slots":
 
 A duplicate returns the original job, batch and state. Never start work from an add result. Only a fresh claim delegates ownership. Verify all returned IDs against the intended postings. Use a clean ATS URL in `url` and keep source links in `sources`. Never schedule a second application based on a missing alias. On a conflict or command failure, inspect status and reconcile identities before proceeding. Check the original source again after redirects. To add a verified alias, repeat `add` with the original URL and additional sources, then check ownership again before edits.
 
-## 🔄 Continuous dispatch
+## 🔄 Host-managed dispatch
 
 Use runtime worker tools only when delegation is authorized. In Codex, check `collaboration.list_agents` and the advertised runtime limit. Subtract the coordinator and unrelated occupied slots from total capacity. Set `capacity` to that total worker budget, `target` to requested parallelism and `slots` to currently free runtime slots. The ledger also subtracts working and submitting jobs from the smaller of capacity and target. Never assume a fixed cap or that completed agents automatically free capacity.
 
@@ -41,11 +41,23 @@ Repeat this event loop while authorized work is runnable.
 1. Claim up to the free slots. For each returned row call `collaboration.spawn_agent` with `fork_turns="none"` and a unique task name per attempt. Give the worker the installed operator location, one job ID and URL, assigned tab, checkpoint, current constraints, explicit action scope and return protocol. Keep claim tokens with the coordinator. Never pass another application’s answers. If spawn fails, confirm no worker started before recovery.
 2. Use `collaboration.wait_agent` for the next update from any worker. Handle a blocker, completion or user reply immediately. Recheck capacity and refill vacancies on each event, even while slower workers continue. When idle, wait for an update instead of polling. Never reuse a previous worker’s conversation for a different application.
 3. On a blocker, record the draft locator and next unresolved field, park the job and end its worker. Ask the user only for missing decisions, grouped by posting. A parked job holds its draft tab but consumes no queue slot. Continue the rest. If only blocked work remains, report it and stop. A later turn resumes from the ledger.
-4. If the host cannot provide fresh workers or isolated browser control, report the actual constraint. Parallelize independent analysis where possible, serialize UI work through the coordinator and use sequential processing when necessary. Never create extra sidebar chats or machines to bypass a runtime limit.
+4. If the host cannot provide fresh workers or isolated browser control, report the actual constraint. Parallelize independent analysis where possible and park unsupported browser operations. Never substitute coordinator form work for explicitly delegated execution. Never create extra sidebar chats or machines to bypass a runtime limit.
 
-## 💻 Codex CLI alternative
+## 🧑‍💻 Independent application owners
 
-Use [run_workers.py](../scripts/run_workers.py) for separately authorized, potentially billable preparation runs. It is an alternative to host-managed workers. Do not run both coordinators on one ledger. The local wrapper self-claims each job, starts a fresh ephemeral read-only `codex exec` child, parks the report or blocker, and claims the next available job immediately. A worker cannot click submit. The runner does not fill live forms. Hand off reviewed work to the single-application operator with a fresh claim. Use manual handoff for restricted platforms.
+When the user delegates complete applications, use [application_owners.py](../scripts/application_owners.py) with the [local tool bridge](../scripts/owner_bridge.py). The coordinator assigns and monitors only. Each fresh Codex process chooses the actions for one isolated browser page. Keep preparation-only runs separate.
+
+Use this sequence for an authorized run.
+
+1. Check ChatGPT sign-in, available usage, portal permissions and private context. Resolve the exact allowed postings and existing receipts. Exclude prior attempts, uncertain outcomes and ambiguities. Pass only approved pairs of ledger and exact form URLs in `authorized_urls`. A list for review grants no submission authority.
+2. Use the private dispatcher to claim a job and bind a unique tab. Supply one `Owner` per claim with its Playwright page, exact form URL, reviewed control selectors and permitted answer keys, hashed documents, policy briefing, source freshness check and portal-specific confirmation phrases. Use an isolated context with restricted destinations and no LinkedIn access. Keep secrets and personal values outside the briefing. Leave controls empty for inspection-only handoffs. Park unsupported, ambiguous or unverified forms. Do not automate new portals by guessing selectors.
+3. Call `await run_owners(owners, slots=20)` in the same event loop. Adjust concurrency to authorized capacity. One child receives only its own form tool with per-process approval scoped to that tool. It opens or resumes, inspects, fills, uploads, validates, submits once and verifies. No shell, shared session, clipboard, external browser controls or native dialogs. Do not start a second dispatcher or transfer ownership to the coordinator.
+4. To pause, create the specified pause file. Leave it present until all owners stop. Recover interrupted claims through the ledger. An attempt without a confirmed receipt remains locked. A new authorization cannot erase a previous attempt.
+5. Record status from the ledger rather than model prose. Retain sanitized event timestamps and compare overlapping browser-tool intervals separately from process times. Keep receipt evidence private.
+
+## 💻 Preparation-only CLI
+
+Use [run_workers.py](../scripts/run_workers.py) for separately authorized, potentially billable preparation runs. It is an alternative to host-managed workers. Do not run both coordinators on one ledger. The local wrapper self-claims each job, starts a fresh ephemeral read-only `codex exec` child, parks the report or blocker, and claims the next available job immediately. A preparation worker cannot click submit. The runner does not fill live forms. Hand off reviewed work to the single-application operator with a fresh claim. Use manual handoff for restricted platforms.
 
 Check `codex exec --help` for the installed flags and confirm model budget and available processes. Use a unique batch containing only authorized work. The CLI defaults to 20 slots. The smaller of `--target`, `--capacity` and the remaining attempt budget bounds new work. Set both concurrency options to the authorized host budget for higher or lower capacity. A fresh worker receives the pinned private revision, installed skill path, posting URL and any authorized public text. It has no browser handle. This example starts at most two model calls after explicit authorization.
 
@@ -59,9 +71,9 @@ uv run --script scripts/run_workers.py --batch example --capacity 2 --target 2 -
 
 ## 🖥️ Browser ownership
 
-The coordinator assigns a distinct browser and tab ID per job, records it with `tab` before edits and verifies the posting, employer, current account and tab with `check`. Recheck after redirects, user intervention and resume. Never infer identity from active focus. Use one exclusive browser owner when isolation is uncertain. Only independently targeted, focus-free tab operations can run concurrently. Serialize same-portal sessions if drafts, sign-in or cookies could interfere.
+The dispatcher assigns a distinct browser context and tab ID per job, records it with `tab` before edits and verifies the posting, employer, current account and tab with `check`. Recheck after redirects, user intervention and resume. Never infer identity from active focus. Use one exclusive browser owner when isolation is uncertain. Only independently targeted, focus-free tab operations can run concurrently. Serialize same-portal sessions if drafts, sign-in or cookies could interfere.
 
-Workers send requests for shared actions to the coordinator. Only the coordinator may switch focus, use clipboard, keyboard or native file pickers, handle a shared browser session or perform an authorized final action. Serialize each such operation through verification of its effect. No other actor may touch that resource during the operation. Do not hold it while waiting for input. Leave blocked drafts open and do not overwrite user edits. Stop immediately on user takeover.
+Independent owners must park work that requires shared focus, clipboard, native dialogs or shared account sessions. Never operate another worker’s form. No other actor may touch that resource during the operation. Do not hold it while waiting for input. Leave blocked drafts open and do not overwrite user edits. Stop immediately on user takeover.
 
 ## State changes and recovery
 
@@ -77,11 +89,11 @@ Send the following operations through the same command. Owner operations require
 | `receipt` | Supply a non-sensitive `evidence` locator after verifying the employer receipt. |
 | `submission_unknown` | Freeze a submission attempt when confirmation is missing or ambiguous. Never retry a click. |
 
-Queue operations never grant submission rights. Workers cannot submit. In assisted review park before submission. For autonomous submission the coordinator needs explicit user authorization covering that exact posting and action, the current private mode and permissions, all field checks and the operator’s safety gates. A batch instruction alone cannot authorize an additional submission. If policy disallows submission, leave the draft for the user.
+Queue operations never grant submission rights. Preparation workers cannot submit. For delegated execution the assigned owner needs explicit authorization covering that exact posting and action, all required field checks and the [application mode](../SKILL.md#application-modes) safeguards. A batch instruction alone cannot authorize an additional submission. If policy disallows submission, leave the draft for the user.
 
 For recovery, first inspect `status` and confirm earlier workers have stopped. Use the job `id` and these rules.
 
 - **Interrupted owner.** Use `recover` with `stopped: true` only after confirming the old worker cannot act. Jobs in `in_progress` become `blocked`. Jobs in `submitting` become `submission_unknown`. Never expire claims by time alone. If an external submission is possible, verify the employer state before resume.
 - **Uncertain outcome.** Use `reconcile` with `stopped: true`, `evidence` and `result` of `receipt` or `verified_absent` only after independent verification. A timeout, missing email or missing success screen is insufficient evidence of absence. Verified absence returns to blocked and requires a new decision. An externally completed parked draft may be closed with a verified receipt.
 - **Resume.** Inspect the preserved draft. If a browser restart changed its tab, use `reattach` with `previous`, the verified replacement `tab` and `verified: true`. If no draft can be found, resolve with the user before starting over. Use `resume` with `resolved: true` only after clearing the blocker. The state returns to `not_started`. Reclaim with a fresh worker and reread the existing form before any edits.
-- **Writeback.** The coordinator alone reconciles receipts, private logs, learned answers and authorized tracker changes. Serialize private repository updates between source checks. Deduplicate by posting identity before appending. Recover unlogged receipts from the ledger before new work. Never infer submission from an open draft or a tracker flag alone.
+- **Writeback.** Track outcomes by reconciling receipts and private logs. Keep application actions with their individual owners. Serialize private repository updates between source checks. Deduplicate by posting identity before appending. Recover unlogged receipts from the ledger before new work. Never infer submission from an open draft or a tracker flag alone.
