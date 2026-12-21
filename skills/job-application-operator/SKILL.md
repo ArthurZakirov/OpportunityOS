@@ -9,7 +9,7 @@ description: Coordinate parallel job applications with independent workers and c
 
 Use this skill when applying to jobs, inspecting application forms, filling application fields, uploading documents, saving learned answers, or logging application outcomes.
 
-For batches or parallel work, follow [Parallel applications](references/parallel-applications.md) before opening forms. The coordinator dispatches one posting per fresh worker and refills free slots on completion or blockage. Each worker uses the single-application workflow below. Only the coordinator handles shared controls, submission decisions, tracker updates and private repository writes. CLI wrappers manage their own queue claims. Check the existing queue and private submission history for duplicates even on a single-job handoff.
+For batches or parallel work, follow [Parallel applications](references/parallel-applications.md) before opening forms. The coordinator dispatches one posting per fresh worker and refills free slots on completion or blockage. Each worker uses the single-application workflow below. For delegated execution the coordinator assigns jobs and tracks outcomes only. Each authorized worker owns one isolated application through receipt verification. Keep shared logs serialized. CLI wrappers manage their own queue claims. Check the existing queue and private submission history for duplicates even on a single-job handoff.
 
 ## 🔎 Verify the private source
 
@@ -70,7 +70,9 @@ The private field policy may define:
 
 Default to assisted review unless private policy enables autonomous submission.
 
-Autonomous submission requires explicit user authorization and `submission.autoSubmitAllowed: true`. It is allowed only when `submission.defaultMode` is `auto_submit_when_fully_answerable` and all required fields, documents, filters, and blocker checks pass.
+For a standing policy, autonomous submission requires explicit user authorization and `submission.autoSubmitAllowed: true`. It is allowed only when `submission.defaultMode` is `auto_submit_when_fully_answerable` and all required fields, documents, filters, and blocker checks pass.
+
+An explicit one-run instruction naming the exact postings and delegating submission to individual workers may supersede assisted review for those postings only. Bind that grant to the exact URLs in memory. Do not edit the private defaults. Preserve every other restriction, including field permissions, site rules, eligibility and uncertainty locks. Without that specific grant use the standing policy.
 
 Filling and submitting are separate permissions. In assisted review, apply authorized known answers without asking again. Never interpret permission to fill as permission to submit.
 
@@ -91,7 +93,7 @@ The agent may submit only if all conditions are true:
 
 Preparation workers never register, sign in or handle credentials. Park the job for the coordinator. Respect `stopOnLoginCreation` by stopping before creation and requiring separate, explicit authorization for that portal. Permission to prepare or submit does not imply registration permission.
 
-Only the coordinator may proceed when registration is mandatory, the portal permits it, no existing account or pending attempt is indicated, and the user has authorized this new account. Serialize access across the entire portal, including related login domains. Recheck account state after taking ownership. Stop for uncertainty, existing accounts, CAPTCHA, MFA, email verification or an unavailable secure input path. Never attempt account recovery or create another account automatically.
+Only the assigned application owner may proceed when registration is mandatory, the portal permits it, no existing account or pending attempt is indicated, and the user has authorized this new account. Serialize access across the entire portal, including related login domains. Recheck account state after taking ownership. Stop for uncertainty, existing accounts, CAPTCHA, MFA, email verification or an unavailable secure input path. Never attempt account recovery or create another account automatically.
 
 Use a fresh cryptographically random password for each authorized registration, generated inside a trusted transient secret-input operation that meets the portal rules. Keep it only in memory through confirmation. Disable password saving, traces, recordings and screenshots. Never expose it to prompts, command arguments, clipboard, logs, files, reports or the ledger. Discard it immediately. If these conditions cannot be guaranteed, hand off to the user. Registration never grants application submission rights.
 
@@ -230,7 +232,7 @@ Whenever the user explicitly confirms or corrects a reusable application answer,
 
 ## Logging
 
-The coordinator reconciles the private queue and appends one JSON object per application to the application log. Workers return outcomes without editing the shared log.
+Status tracking reconciles the private queue and appends one JSON object per application to the application log. Workers return outcomes without editing the shared log.
 
 ```json
 {
@@ -269,7 +271,7 @@ Do not log full sensitive answers unless private policy explicitly allows it.
 11. Skip unknown optional fields.
 12. Repeat [required field checks](#required-field-checks). Stop on unresolved requirements.
 13. If mode is assisted review, stop before submit.
-14. If autonomous submission is authorized and all conditions pass, only the coordinator may submit. Follow the [submission protocol](references/parallel-applications.md#state-changes-and-recovery) for queued jobs.
+14. If autonomous submission is authorized and all conditions pass, only the exclusive application owner may submit. Follow the [submission protocol](references/parallel-applications.md#state-changes-and-recovery) for queued jobs.
 15. Log outcome.
 16. Verify any [durable learning](#durable-learning) triggered during the workflow.
 
