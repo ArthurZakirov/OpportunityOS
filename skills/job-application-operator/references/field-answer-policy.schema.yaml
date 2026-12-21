@@ -26,6 +26,7 @@ fieldPolicies:
       literalValue: any_or_null
       allowedContexts: list
       autoFill: boolean
+      requiredOnly: optional_boolean
       autoSubmitAllowed: boolean
       askIfAmbiguous: boolean
       sensitivity: string

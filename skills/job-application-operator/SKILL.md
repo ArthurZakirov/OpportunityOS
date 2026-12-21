@@ -25,7 +25,7 @@ From the verified revision, read only the required fields in this order.
 
 1. Read `field-answer-policy.yaml` under the returned `jobs` path. Apply submission limits, review defaults and role filters before selecting answers. A denial overrides any permission.
 2. Read `application-profile.yaml` there and follow `personalProfileRef` to the verified shared profile for shared fields. Match aliases by meaning, country and response format. Resolve dotted references through mappings and named list entries by context or key.
-3. Apply explicit confirmed or delegated rules only within scope. Reconfirm stale, unknown, conflicting or uncovered values before use. A stored fact alone never authorizes filling. Respect `autoFill: false` even for confirmed answers. Compute date rules at use time.
+3. Apply explicit confirmed or delegated rules only within scope. Reconfirm stale, unknown, conflicting or uncovered values before use. A stored fact alone never authorizes filling. Respect `autoFill: false` even for confirmed answers. When `requiredOnly: true`, permission applies only to mandatory fields. Compute date rules at use time.
 4. For uploads, read `document-manifest.yaml` there. Respect exclusions, exact remote IDs, version and combination constraints before label matching. Never substitute an archive or same-name file. Verify required content before upload.
 5. Use `application-log.jsonl` in the same private directory for outcomes. Persist authorized updates through the private repository workflow. Never publish private values or document binaries.
 
@@ -70,7 +70,7 @@ Default to assisted review unless private policy enables autonomous submission.
 
 Autonomous submission requires explicit user authorization and `submission.autoSubmitAllowed: true`. It is allowed only when `submission.defaultMode` is `auto_submit_when_fully_answerable` and all required fields, documents, filters, and blocker checks pass.
 
-Subject to every gate above, standard known fields may be filled and submitted without asking when the private field policy explicitly sets `autoFill: true` and `autoSubmitAllowed: true`.
+Filling and submitting are separate permissions. In assisted review, apply authorized known answers without asking again. Never interpret permission to fill as permission to submit.
 
 ## Auto-Submit Requirements
 
@@ -106,6 +106,15 @@ Always stop and ask the user if any of these occur:
 - policy conflict
 
 If a required company-specific motivation or cover-letter question appears and no approved reusable answer exists, do not invent one. Mark the application as manual or deprioritized.
+
+## Required field checks
+
+Apply these checks on every step, after conditional fields appear and before handoff.
+
+1. Inventory all visible and enabled controls, including grouped choices, uploads and custom selectors. Check labels, accessible names, required attributes, asterisks, help text and validation errors. Include prefilled and imported answers.
+2. Resolve against current policy using aliases across languages and portals. Normalize case, punctuation and spacing. Read the entire question, including negation, destination, timeframe and available choices. Prefer explicit scoped mappings over generic aliases. Treat false and zero as real answers.
+3. In a permitted filling mode, apply each unambiguous authorized match without a repeat question. Check that the selected option expresses the intended answer. Preserve conflicting user edits for review. A missing alias alone does not make a clear semantic match unknown.
+4. Re-read displayed values and errors after changes. Repeat for newly revealed fields until stable. Never submit to discover errors. Account for each required field as verified, unresolved or blocked. Flag unresolved labels with their options and the exact missing decision together. Distinguish technical failures from missing facts. Do not mark the application ready with any required gap.
 
 ## Field Handling Policy
 
@@ -185,19 +194,22 @@ fieldInventory:
     matchedProfileKey:
     action:
     confidence:
+    verificationStatus:
+    unresolvedReason:
 documentsRequested:
 blockers:
 submissionMode:
 finalStatus:
 ```
 
-## Learning New Answers
+## Durable learning
 
-If the user provides a new reusable answer, ask whether it should be saved.
+Whenever the user explicitly confirms or corrects a reusable application answer, preference or field mapping, integrate it immediately, including outside an active application. Do not wait for submission or ask again to save an already authorized reusable fact. Honor requests to keep an answer temporary.
 
-Save it to the private field policy, not to the skill. Include canonical key, aliases, answer, field type, sensitivity, allowed contexts, auto-fill permission, submission permission, and date learned.
-
-Never save passwords or one-time codes.
+1. Run the private source check first. Inspect existing values, references, aliases and competing defaults. Use the private repository workflow and verify private visibility before pushing. If blocked, report the unsaved change without creating a fallback cache.
+2. Update the existing shared profile for shared facts, the application profile for domain facts and the field policy for routing, preferences and answer permissions. Use the manifest for document references. Reuse existing keys and reference values instead of copying them across portals. Record confirmation date and scope. Restrict employer-specific answers to that employer and relevant question.
+3. Supersede conflicting defaults and obsolete aliases within scope. Preserve unrelated facts and narrower exceptions. Never persist guesses, secrets, credentials, temporary decisions or one-off consent. Do not infer broader disclosure, filling or submission authority.
+4. Validate YAML and reference resolution. Test the original question, an equivalent alias and a negative or out-of-scope case. After landing, run the installed source check in a fresh process, verify the revision, and resolve again from those returned paths without conversation context. Report any propagation gap. Never use a real form to test learning.
 
 ## Logging
 
@@ -232,17 +244,17 @@ Do not log full sensitive answers unless private policy explicitly allows it.
 3. Validate all files.
 4. Run [Job selection](#job-selection) on the listing. Open one application URL only when eligible.
 5. Identify platform.
-6. Inventory fields.
+6. Begin [required field checks](#required-field-checks) and inventory all controls.
 7. Classify fields.
 8. Recheck eligibility if the form reveals additional requirements. Stop on any new exclusion or unresolved eligibility.
 9. Fill all fields permitted by policy.
 10. Upload matching documents.
 11. Skip unknown optional fields.
-12. Stop or deprioritize on unknown required fields.
+12. Repeat [required field checks](#required-field-checks). Stop on unresolved requirements.
 13. If mode is assisted review, stop before submit.
 14. If mode is auto-submit and every required condition is satisfied, submit.
 15. Log outcome.
-16. Save new reusable field mappings if approved.
+16. Verify any [durable learning](#durable-learning) triggered during the workflow.
 
 ## Output
 
