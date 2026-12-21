@@ -1,6 +1,6 @@
 ---
 name: job-application-operator
-description: Run schema-driven, remote-backed, human-configurable job application workflows with field inventory, safe autofill, document upload, learning, logging, and optional autonomous submission when policy allows.
+description: Coordinate parallel job applications with independent workers and continuous refill. Run schema-driven, remote-backed, human-configurable job application workflows with field inventory, safe autofill, document upload, learning, logging, and optional autonomous submission when policy allows.
 ---
 
 # Job Application Operator
@@ -9,7 +9,7 @@ description: Run schema-driven, remote-backed, human-configurable job applicatio
 
 Use this skill when applying to jobs, inspecting application forms, filling application fields, uploading documents, saving learned answers, or logging application outcomes.
 
-This skill is for the application execution stage: one selected job/application URL, private profile policy, documents, logging, and submit-or-stop decisions. Use discovery, tracking, or database skills before this stage to select exactly one application URL.
+For batches or parallel work, follow [Parallel applications](references/parallel-applications.md) before opening forms. The coordinator dispatches one posting per fresh worker and refills free slots on completion or blockage. Each worker uses the single-application workflow below. Only the coordinator handles shared controls, submission decisions, tracker updates and private repository writes. CLI wrappers manage their own queue claims. Check the existing queue and private submission history for duplicates even on a single-job handoff.
 
 ## 🔎 Verify the private source
 
@@ -47,6 +47,8 @@ The skill contains process rules, safety rules, field classification rules, load
 The shared personal profile contains identity, contact details, address, employment, housing, and generic form facts using the `bitwarden-personal-profile` schema. Domain files contain only job-specific extensions: citizenship/work authorization policy, salary policy, location preferences, work-mode preferences, document paths, reusable job answers, default field policies, and submission mode preferences.
 
 ## Browser Backends
+
+For jobs, prefer permitted direct employer or ATS routes. Accept manually supplied links or authorized official feeds. Never automate LinkedIn discovery, URL collection, outbound clicks, Easy Apply, Notes or tracking. Hand off LinkedIn-only applications manually and prevent duplicate attempts. Check the private `applicationChannel` before opening a posting. For LinkedIn use the [manual handoff](references/parallel-applications.md) only. Prepare approved answers and CV for the user without automated platform activity or a duplicate external attempt.
 
 Use available browser automation in this order:
 
@@ -87,7 +89,7 @@ The agent may submit only if all conditions are true:
 
 ## Hard Stops
 
-Always stop and ask the user if any of these occur:
+Stop the affected application and ask the user if any of these occur. In a batch, park its draft and continue independent jobs unless the blocker affects them too.
 
 - CAPTCHA
 - MFA
@@ -220,7 +222,7 @@ Whenever the user explicitly confirms or corrects a reusable application answer,
 
 ## Logging
 
-Append one JSON object per application to the application log:
+The coordinator reconciles the private queue and appends one JSON object per application to the application log. Workers return outcomes without editing the shared log.
 
 ```json
 {
@@ -259,7 +261,7 @@ Do not log full sensitive answers unless private policy explicitly allows it.
 11. Skip unknown optional fields.
 12. Repeat [required field checks](#required-field-checks). Stop on unresolved requirements.
 13. If mode is assisted review, stop before submit.
-14. If mode is auto-submit and every required condition is satisfied, submit.
+14. If autonomous submission is authorized and all conditions pass, only the coordinator may submit. Follow the [submission protocol](references/parallel-applications.md#state-changes-and-recovery) for queued jobs.
 15. Log outcome.
 16. Verify any [durable learning](#durable-learning) triggered during the workflow.
 
