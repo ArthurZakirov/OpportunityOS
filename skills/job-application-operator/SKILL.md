@@ -11,22 +11,23 @@ Use this skill when applying to jobs, inspecting application forms, filling appl
 
 This skill is for the application execution stage: one selected job/application URL, private profile policy, documents, logging, and submit-or-stop decisions. Use discovery, tracking, or database skills before this stage to select exactly one application URL.
 
-This skill is generic. It must not contain personal values. Personal values are loaded from private files prepared by `private-context-bootstrap`.
+## 🔎 Verify the private source
 
-## Data Sources
+Before every application or answer lookup, run [check_context.py](scripts/check_context.py) from this skill directory. It requires Git and uv and can fast-forward a clean default branch.
 
-Load private data from these paths unless environment variables override them:
-
-```bash
-AGENTDESK_PROFILE_PATH="$HOME/.config/AgentDesk/private/job-applications/application-profile.yaml"
-AGENTDESK_DOCUMENT_MANIFEST_PATH="$HOME/.config/AgentDesk/private/job-applications/document-manifest.yaml"
-AGENTDESK_FIELD_POLICY_PATH="$HOME/.config/AgentDesk/private/job-applications/field-answer-policy.yaml"
-AGENTDESK_APPLICATION_LOG_PATH="$HOME/.config/AgentDesk/private/job-applications/application-log.jsonl"
+```sh
+uv run --script scripts/check_context.py
 ```
 
-Before running an application workflow, verify that these files exist and validate them. If they do not exist, invoke the `private-context-bootstrap` workflow.
+Use the user's trusted private self-source checkout (`SELF_SOURCE_REPO`, default `~/Repos/self-source`). On failure stop, report the blocker and use `private-context-bootstrap` for setup if needed. Never substitute cached files, individual path overrides, examples, old logs or remembered answers.
 
-Reference schemas and fake examples live in `references/`. Load them when creating or validating private files.
+From the verified revision, read only the required fields in this order.
+
+1. Read `field-answer-policy.yaml` under the returned `jobs` path. Apply submission limits, review defaults and role filters before selecting answers. A denial overrides any permission.
+2. Read `application-profile.yaml` there and follow `personalProfileRef` to the verified shared profile for shared fields. Match aliases by meaning, country and response format. Resolve dotted references through mappings and named list entries by context or key.
+3. Apply explicit confirmed or delegated rules only within scope. Reconfirm stale, unknown, conflicting or uncovered values before use. A stored fact alone never authorizes filling. Respect `autoFill: false` even for confirmed answers. Compute date rules at use time.
+4. For uploads, read `document-manifest.yaml` there. Respect exclusions, exact remote IDs, version and combination constraints before label matching. Never substitute an archive or same-name file. Verify required content before upload.
+5. Use `application-log.jsonl` in the same private directory for outcomes. Persist authorized updates through the private repository workflow. Never publish private values or document binaries.
 
 ## Separation Of Concerns
 
@@ -56,9 +57,9 @@ The private field policy may define:
 
 Default to assisted review unless private policy enables autonomous submission.
 
-Autonomous submission is allowed only when `submission.defaultMode` is `auto_submit_when_fully_answerable` and all required fields, documents, filters, and blocker checks pass.
+Autonomous submission requires explicit user authorization and `submission.autoSubmitAllowed: true`. It is allowed only when `submission.defaultMode` is `auto_submit_when_fully_answerable` and all required fields, documents, filters, and blocker checks pass.
 
-Standard known fields may be filled and submitted without asking when the private field policy explicitly sets `autoFill: true` and `autoSubmitAllowed: true`.
+Subject to every gate above, standard known fields may be filled and submitted without asking when the private field policy explicitly sets `autoFill: true` and `autoSubmitAllowed: true`.
 
 ## Auto-Submit Requirements
 
@@ -215,7 +216,7 @@ Do not log full sensitive answers unless private policy explicitly allows it.
 
 ## Application Workflow
 
-1. Ensure private context is bootstrapped.
+1. Run the private source check above and stop on failure.
 2. Load profile, document manifest, and field policy.
 3. Validate all files.
 4. Open one job application URL.
