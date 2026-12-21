@@ -105,7 +105,7 @@ Always stop and ask the user if any of these occur:
 - browser automation would need stealth, proxy, CAPTCHA solving, or terms evasion
 - policy conflict
 
-If a required company-specific motivation or cover-letter question appears and no approved reusable answer exists, do not invent one. Mark the application as manual or deprioritized.
+For motivation questions, follow [Company-Specific Motivation](#company-specific-motivation) before treating a missing answer as a blocker. A draft cannot authorize submission.
 
 ## Required field checks
 
@@ -141,14 +141,21 @@ Use reusable answers only if the private policy explicitly maps the question or 
 
 ## Company-Specific Motivation
 
-Company-specific motivation fields are often low-ROI.
+Treat motivation questions and cover-letter uploads as one requirement when the form offers alternative ways to satisfy it. Apply the private `why_this_company` policy before generic document matching or unknown-question handling.
 
-If a required field asks for a tailored answer such as "Why this company?" and no reusable approved answer exists:
+1. Skip optional text and uploads entirely, even if a letter is available. If requiredness is unclear, inspect the field group and validation instructions before drafting. Never submit to test it.
+2. When mandatory and the strategy is `draft_if_required`, automatically draft for review. Prefer short text if accepted. Draft a letter only when necessary. Use the specified language, then the question or listing language. Observe character, word and format constraints.
+3. Rank actual must-haves first and nice-to-haves second. Use [motivation.py](scripts/motivation.py) from this skill directory with distinct normalized tags in priority order. The helper uses the verified private revision and returns matching project keys per tag. Map synonyms to tags, including across languages. Read matched actions, limits and anchors in the private index. Revisit only relevant sources for stale, missing or conflicting claims. A tag match alone proves nothing.
+4. Follow the private opening guidance. Pair each chosen requirement with a specific supported personal action or result. Never present an advert example, adjacent technology, proposed work or aggregate team outcome as personal experience. If there is no supported fit, flag the gap instead of inventing a draft.
+5. Where space permits, use a short opening paragraph, blank lines, clear sections and plain-text bullets pairing each requirement with its evidence. For tight or single-line fields use the strongest match in one concise line. Count the final text including bullets, spaces and line breaks. Shorten by dropping lower-priority points first. Verify the portal’s own counting convention when available.
+6. Keep review labels, evidence links and unresolved claims separate from the proposed wording. Respect all fill, upload and submission restrictions. Never treat a generated draft as confirmed motivation or a reusable answer.
 
-- classify as `custom_question`
-- mark application as `manual_or_deprioritized`
-- do not spend long drafting unless user policy says this company is exceptional
-- if optional, leave blank unless policy says to fill
+Run these examples with the actual field mode, evidence tags and limit. For measurement, pipe only the exact proposed text on standard input. Add `--single-line` for one-line controls.
+
+```sh
+uv run --script scripts/motivation.py required "data analysis" "testing"
+uv run --script scripts/motivation.py measure --limit 500
+```
 
 ## Policy-Specific Decisions
 
@@ -245,7 +252,7 @@ Do not log full sensitive answers unless private policy explicitly allows it.
 4. Run [Job selection](#job-selection) on the listing. Open one application URL only when eligible.
 5. Identify platform.
 6. Begin [required field checks](#required-field-checks) and inventory all controls.
-7. Classify fields.
+7. Classify fields and route [Company-Specific Motivation](#company-specific-motivation) before generic answers or uploads.
 8. Recheck eligibility if the form reveals additional requirements. Stop on any new exclusion or unresolved eligibility.
 9. Fill all fields permitted by policy.
 10. Upload matching documents.
