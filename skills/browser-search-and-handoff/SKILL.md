@@ -20,6 +20,8 @@ Start by determining:
 - The search scope: which portals or marketplaces to search first
 - The requested output: local file, CSV, markdown table, or Google Sheet
 
+For jobs, prefer permitted direct employer or ATS routes. Accept manually supplied links or authorized official feeds. Never automate LinkedIn discovery, URL collection, outbound clicks, Easy Apply, Notes or tracking. Hand off LinkedIn-only applications manually and prevent duplicate attempts.
+
 For personalized job searches, use the installed `job-application-operator` skill’s **Job selection** procedure before choosing search criteria and on each listing before shortlisting or scoring. Use verified private filters and rank only eligible roles. If the procedure or source is unavailable, stop personalized selection.
 
 If neither the user nor the verified policy provides criteria, stop and ask for them before opening sites. Extract:
@@ -134,7 +136,7 @@ Use [criteria-patterns.md](references/criteria-patterns.md) to adapt the intake 
 
 Use [tracker-fields.md](references/tracker-fields.md) to decide which columns must be populated before handing off a shortlist.
 
-For job applications, this skill owns discovery, scoring, shortlist tracking, and action URL collection. Once the user selects a specific job/application URL to execute, switch to `job-application-operator` for schema-driven field inventory, private-profile loading, document upload, logging, and submit-or-stop decisions.
+For job applications, this skill owns discovery, scoring, shortlist tracking, and action URL collection. For an authorized batch, use the `job-application-operator` parallel queue with one posting per worker. For a single selected job, switch to `job-application-operator` for schema-driven field inventory, private-profile loading, document upload, logging, and submit-or-stop decisions.
 
 ## Failure Modes
 

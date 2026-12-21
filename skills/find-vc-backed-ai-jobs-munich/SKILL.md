@@ -31,12 +31,13 @@ Good target role families include:
 
 ## Source Discovery Methods
 
+For jobs, prefer permitted direct employer or ATS routes. Accept manually supplied links or authorized official feeds. Never automate LinkedIn discovery, URL collection, outbound clicks, Easy Apply, Notes or tracking. Hand off LinkedIn-only applications manually and prevent duplicate attempts.
+
 ### 1. Similar-company graph
 
 Use known relevant companies as seed nodes, then expand through:
 
-- LinkedIn similar pages
-- people also viewed/followed sections
+- manually supplied similar-company lists
 - founder/investor networks
 - alumni/follower overlap
 - related companies in the same domain
