@@ -65,6 +65,6 @@ customQuestionPolicies:
         - Why do you want to work here?
         - What interests you about us?
       answerRef: null
-      strategy: deprioritize_application
+      strategy: stop_if_required
       autoFill: false
       autoSubmitAllowed: false

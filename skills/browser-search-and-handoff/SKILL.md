@@ -97,7 +97,7 @@ Treat this skill as human-in-the-loop by default.
 AI-safe tasks usually include:
 
 - Filling known, low-risk fields the user has already provided
-- Drafting cover letters, short bios, or first-message variants for approval
+- Drafting short bios or first-message variants for approval. For job motivation and cover letters, skip optional fields and use `job-application-operator` for mandatory drafting.
 - Selecting dropdown values that directly map to user-provided data
 - Saving progress up to the point where a human checkpoint appears
 
