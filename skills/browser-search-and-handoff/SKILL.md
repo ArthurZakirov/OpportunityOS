@@ -20,7 +20,9 @@ Start by determining:
 - The search scope: which portals or marketplaces to search first
 - The requested output: local file, CSV, markdown table, or Google Sheet
 
-If the user has not already provided criteria, stop and ask for them before opening sites. Extract:
+For personalized job searches, use the installed `job-application-operator` skill’s **Job selection** procedure before choosing search criteria and on each listing before shortlisting or scoring. Use verified private filters and rank only eligible roles. If the procedure or source is unavailable, stop personalized selection.
+
+If neither the user nor the verified policy provides criteria, stop and ask for them before opening sites. Extract:
 
 - Hard constraints: requirements that disqualify an entity
 - Soft preferences: factors that improve ranking but do not disqualify

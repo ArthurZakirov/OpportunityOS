@@ -29,6 +29,17 @@ From the verified revision, read only the required fields in this order.
 4. For uploads, read `document-manifest.yaml` there. Respect exclusions, exact remote IDs, version and combination constraints before label matching. Never substitute an archive or same-name file. Verify required content before upload.
 5. Use `application-log.jsonl` in the same private directory for outcomes. Persist authorized updates through the private repository workflow. Never publish private values or document binaries.
 
+## Job selection
+
+For discovery, shortlisting, ranking and application handoff, run the private source check above. Read only `roleFilters` from the verified field policy and the application profile fields referenced by those filters. Resolve `jobSelection.targetBaseRef` by context when present. Keep private preferences out of public searches and shared notes.
+
+Apply these steps before shortlisting and again before opening an application form.
+
+1. Inspect the listing for actual duties, level, employment type, eligible arrangements, mandatory experience and compensation basis. Distinguish the role from other people mentioned. Record the decisive wording or missing evidence privately.
+2. Apply all private exclusions before preferences or exceptions. Compare required minimums separately from preferences and range maxima. Evaluate exceptions against each required condition using credible evidence. Keep base pay separate from variable and total pay.
+3. Return `skip` for exclusions, `review` for material unresolved eligibility and `eligible` for matches. Follow the private policy for unknown pay and other missing details. Only eligible roles advance. Never let a score, tracker status or prior decision override a filter.
+4. If the private source is unavailable, stop personalized selection. Public research alone cannot establish eligibility. Selection never authorizes submission.
+
 ## Separation Of Concerns
 
 The skill contains process rules, safety rules, field classification rules, loading rules, logging rules, and submission rules.
@@ -219,11 +230,11 @@ Do not log full sensitive answers unless private policy explicitly allows it.
 1. Run the private source check above and stop on failure.
 2. Load profile, document manifest, and field policy.
 3. Validate all files.
-4. Open one job application URL.
+4. Run [Job selection](#job-selection) on the listing. Open one application URL only when eligible.
 5. Identify platform.
 6. Inventory fields.
 7. Classify fields.
-8. Check job against location, work-mode, role, and country filters.
+8. Recheck eligibility if the form reveals additional requirements. Stop on any new exclusion or unresolved eligibility.
 9. Fill all fields permitted by policy.
 10. Upload matching documents.
 11. Skip unknown optional fields.

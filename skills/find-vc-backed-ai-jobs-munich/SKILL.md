@@ -9,6 +9,8 @@ description: Discover, evaluate, deduplicate, and store VC-backed AI startup job
 
 Use this skill to find roles at VC-backed AI companies in Munich, Germany, DACH, or remote Europe, then evaluate and store them in a tracker or Notion database.
 
+For personalized job searches, use the installed `job-application-operator` skill’s **Job selection** procedure before choosing search criteria and on each listing before shortlisting or scoring. Use verified private filters and rank only eligible roles. If the procedure or source is unavailable, stop personalized selection. Treat the examples below as search ideas subordinate to those filters.
+
 The skill is role-flexible. It should search across adjacent titles, not only one narrow title family.
 
 Good target role families include:
@@ -93,7 +95,7 @@ Find funded/startup list
 -> extract company names, domain, funding, location
 -> open company sites
 -> inspect careers pages
--> add relevant roles
+-> apply Job selection before adding eligible roles
 ```
 
 ### 4. VC portfolio job boards
@@ -132,10 +134,10 @@ Workflow:
 
 ```text
 Open VC portfolio/jobs page
--> filter Germany / Munich / Berlin / DACH / EU remote
+-> filter by eligible locations and remote arrangements
 -> filter Engineering / AI / Product / Solutions / Customer Engineering
--> search titles with AI, GenAI, Agent, Forward Deployed, Solutions, Deployment, Productivity
--> add relevant roles
+-> search preferred titles and relevant adjacent titles
+-> apply Job selection before adding eligible roles
 ```
 
 ### 5. Specialized job boards
@@ -253,11 +255,10 @@ Score higher when the role has:
 
 Score lower when the role is:
 
-- mostly generic backend/data engineering
+- outside the candidate’s preferred engineering work
 - pure RPA or operations automation without engineering leverage
 - too corporate/process-heavy
-- too senior to be actionable but useful as a benchmark
-- poorly located or incompatible with the candidate's constraints
+- less convenient among eligible locations
 
 ## Output
 

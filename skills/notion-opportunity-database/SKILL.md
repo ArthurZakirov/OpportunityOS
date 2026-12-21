@@ -11,6 +11,8 @@ Use this skill when a Notion database should act as the system of record for opp
 
 The database owns discovery, deduplication, scoring, rationale, application handoff, and post-action status. It should feed one selected opportunity at a time into execution skills such as `job-application-operator`.
 
+For jobs, use the installed `job-application-operator` skill’s **Job selection** procedure before personalized discovery inserts, scoring and handoff. Only eligible roles advance. If the procedure or private source is unavailable, stop personalized selection. Preserve existing records unless an update is authorized.
+
 ## Tool Boundary
 
 Use Notion MCP/API tools for:
@@ -157,7 +159,7 @@ Do not put sentences like `not captured; verify directly` in `Salary Range`.
 Before invoking an execution skill:
 
 1. Fetch the database schema.
-2. Select one row by status and score, normally highest `Priority Score` where `Status` is `To do`.
+2. Recheck job eligibility before changing status. Select one eligible row by status and score, normally highest `Priority Score` where `Status` is `To do`.
 3. Confirm the row has a valid `URL`.
 4. Update `Status` to `In progress`.
 5. Pass a compact handoff object to `job-application-operator`.
