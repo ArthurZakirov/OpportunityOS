@@ -55,7 +55,11 @@ def resolve(key, ref, shared, profile, today, lang):
             for v in profile["compensation"]["expectations"]["byContext"]
             if v["context"] == "job_applications"
         ]
-        require(pay["autoFill"] and pay["currency"] == "EUR" and pay["unit"] == "gross_annual_base")
+        require(pay["autoFill"] and pay["currency"] == "EUR")
+        if pay["unit"] == "gross_annual":
+            require(0 < pay["rangeMin"] <= pay["value"] <= pay["rangeMax"])
+            return f"EUR {pay['value']} gross annual"
+        require(pay["unit"] == "gross_annual_base")
         return f"EUR {pay['value']} gross annual base"
     value = shared if ref.split(".")[0] in {"person", "contact", "address", "education"} else profile
     for part in ref.split("."):
@@ -122,6 +126,23 @@ def option(key, value, options):
     matches = [s for s in options if normalize(s) in allowed]
     require(len(matches) == 1)
     return matches[0]
+
+
+def salary_answer(pay: dict, kind: str, options: tuple[str, ...] = ()) -> str:
+    if kind == "select-one":
+        matches = []
+        target = {str(pay["value"]), f"{pay['rangeMin']}-{pay['rangeMax']}"}
+        for label in options:
+            amounts = re.sub(r"(?<=\d)[., ](?=\d{3}\b)", "", label.casefold())
+            amounts = re.sub(r"eur|€|\s", "", amounts).replace("–", "-")
+            if amounts in target:
+                matches.append(label)
+        require(len(matches) == 1)
+        return matches[0]
+    if kind == "number":
+        return str(pay["value"])
+    require(kind in {"text", "textarea"})
+    return f"EUR {pay['rangeMin']}–{pay['rangeMax']}"
 
 
 def numeric(key, value, label):

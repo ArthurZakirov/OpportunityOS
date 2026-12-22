@@ -36,7 +36,7 @@ For discovery, shortlisting, ranking and application handoff, run the private so
 Apply these steps before shortlisting and again before opening an application form.
 
 1. Inspect the listing for actual duties, level, employment type, eligible arrangements, mandatory experience and compensation basis. Distinguish the role from other people mentioned. Record the decisive wording or missing evidence privately.
-2. Apply all private exclusions before preferences or exceptions. Compare required minimums separately from preferences and range maxima. Evaluate exceptions against each required condition using credible evidence. Keep base pay separate from variable and total pay.
+2. Apply private exclusions and scoped exceptions. Compare required minimums separately from preferences and range maxima. Keep advertised base pay separate from variable and total pay. When onUnknownAttendance is proceed_and_clarify_later, advance otherwise eligible roles with unspecified office frequency. Never promise a schedule or waive a confirmed limit.
 3. Return `skip` for exclusions, `review` for material unresolved eligibility and `eligible` for matches. Follow the private policy for unknown pay and other missing details. Only eligible roles advance. Never let a score, tracker status or prior decision override a filter.
 4. If the private source is unavailable, stop personalized selection. Public research alone cannot establish eligibility. Selection never authorizes submission.
 
@@ -109,7 +109,7 @@ Stop the affected application and ask the user if any of these occur. In a batch
 - unclear legal question
 - export-control or defense nationality restriction
 - request to certify something not represented in private policy
-- unknown required question
+- unknown required question at submission or when the next step depends on it
 - missing required document
 - upload failure
 - page error
@@ -120,6 +120,8 @@ Stop the affected application and ask the user if any of these occur. In a batch
 For motivation questions, follow [Company-Specific Motivation](#company-specific-motivation) before treating a missing answer as a blocker. A draft cannot authorize submission.
 
 ## Required field checks
+
+In assisted review, leave unresolved answers blank and finish every independent permitted field and upload on the accessible page. Group remaining questions for review. A missing required answer blocks submission. Never guess or bypass a required control.
 
 Apply these checks on every step, after conditional fields appear and before handoff.
 
@@ -173,7 +175,12 @@ uv run --script scripts/motivation.py measure --limit 500
 
 Do not decide salary, location, relocation, work authorization, visa, notice period, or start date inside the skill. Load the private policy.
 
-If a salary field asks for a different compensation type than the policy defines, stop. Different compensation types include gross annual base, total compensation, hourly rate, monthly salary, salary range, equity expectation, OTE, and commission.
+**Salary expectations.** Match by meaning even when the label differs from a saved alias. Apply these rules.
+
+- **Scope.** For `gross_annual`, use one expectation for base salary, generic pay, total compensation, bonus-inclusive pay and OTE. Include optional fields when permitted. Respect narrower base-only policies, explicit units and currency.
+- **Exclusions.** Never use expectations as current pay, salary history or a standalone bonus.
+- **Format.** Use `rangeMin` and `rangeMax` for a range and `value` for one amount.
+- **Unmapped labels.** If the automated owner cannot map a salary label, continue in assisted review in the same tab before any submission attempt.
 
 For work authorization and visa questions, answer only for countries explicitly covered by private policy. Do not infer unsupported countries.
 
@@ -223,12 +230,15 @@ finalStatus:
 
 ## Durable learning
 
-Whenever the user explicitly confirms or corrects a reusable application answer, preference or field mapping, integrate it immediately, including outside an active application. Do not wait for submission or ask again to save an already authorized reusable fact. Honor requests to keep an answer temporary.
+Pause affected workers before applying a reusable correction. Trace the decision through the private policy, skill instructions and executable mappings.
 
-1. Run the private source check first. Inspect existing values, references, aliases and competing defaults. Use the private repository workflow and verify private visibility before pushing. If blocked, report the unsaved change without creating a fallback cache.
-2. Update the existing shared profile for shared facts, the application profile for domain facts and the field policy for routing, preferences and answer permissions. Use the manifest for document references. Reuse existing keys and reference values instead of copying them across portals. Record confirmation date and scope. Restrict employer-specific answers to that employer and relevant question.
-3. Supersede conflicting defaults and obsolete aliases within scope. Preserve unrelated facts and narrower exceptions. Never persist guesses, secrets, credentials, temporary decisions or one-off consent. Do not infer broader disclosure, filling or submission authority.
-4. Validate YAML and reference resolution. Test the original question, an equivalent alias and a negative or out-of-scope case. After landing, run the installed source check in a fresh process, verify the revision, and resolve again from those returned paths without conversation context. Report any propagation gap. Never use a real form to test learning.
+**Scope.** Apply these steps even outside an active application. Honor temporary instructions without saving them. Do not wait for submission or ask again to save an authorized reusable fact. Never use a real form to test learning.
+
+1. **Verify the source.** Run the private source check first. Inspect existing values, references, aliases and competing defaults. Use the private repository workflow and verify private visibility before pushing. If blocked, report the unsaved change without creating a fallback cache.
+2. **Update private data.** Update the existing shared profile for shared facts, the application profile for domain facts and the field policy for routing, preferences and answer permissions. Use the manifest for document references. Reuse existing keys and reference values instead of copying them across portals. Record confirmation date and scope. Restrict employer-specific answers to that employer and relevant question.
+3. **Correct the workflow.** Fix conflicting skill instructions, executable mappings and private defaults at their canonical sources. Preserve unrelated facts and narrower exceptions. Never persist guesses, secrets, credentials, temporary decisions or one-off consent. Do not infer broader disclosure, filling or submission authority.
+4. **Test locally.** Validate YAML and reference resolution. Test the original question, an equivalent alias and a negative or out-of-scope case.
+5. **Verify installation.** After landing, refresh the installed skill if changed. Run `scripts/check_context.py` in a fresh process. Verify the returned revision and resolve the corrected answer from the returned paths without conversation context. Resume affected workers only after verification. Report any propagation gap.
 
 ## Logging
 

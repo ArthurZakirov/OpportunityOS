@@ -11,7 +11,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills/job-application-operator/scripts"))
 from application_pool import dispatch
-from mappings import approved, numeric, BASE, option
+from mappings import approved, numeric, BASE, option, salary_answer
 from owner_run import Trail, status, validate
 from owner_benchmark import job, snapshot
 from safety import PATTERN
@@ -68,6 +68,26 @@ class ScopeTests(unittest.TestCase):
             numeric(BASE, answers[BASE], "Total compensation")
         self.assertTrue(PATTERN.search("CAPTCHA verification failed"))
 
+    def test_annual_expectations_share_one_range(self):
+        shared, profile, policy = snapshot()
+        pay = profile["compensation"]["expectations"]["byContext"][0]
+        pay.update(unit="gross_annual", rangeMin=45000, rangeMax=55000)
+        rule = next(r for r in policy["fieldPolicies"]["items"] if r["canonicalKey"] == BASE)
+        labels = ["Salary expectations", "Total compensation", "OTE", "Gesamtvergütung"]
+        rule["aliases"].extend(labels)
+        answers, aliases = approved(shared, profile, policy, datetime.date.today())
+        for label in labels:
+            self.assertEqual(aliases[label.casefold()], BASE)
+        self.assertIn(BASE, answers)
+        self.assertEqual(salary_answer(pay, "number"), "50000")
+        self.assertEqual(salary_answer(pay, "text"), "EUR 45000–55000")
+        self.assertEqual(salary_answer(pay, "select-one", ("€40,000", "€50,000")), "€50,000")
+        with self.assertRaises(ValueError):
+            salary_answer(pay, "select-one", ("USD 50000", "50000 per month"))
+        self.assertNotIn("current salary", aliases)
+        pay["rangeMax"] = 49000
+        self.assertNotIn(BASE, approved(shared, profile, policy, datetime.date.today())[0])
+
     def test_only_receipts_count(self):
         with tempfile.TemporaryDirectory() as tmp:
             trail = Trail(Path(tmp) / "trail")
@@ -76,6 +96,42 @@ class ScopeTests(unittest.TestCase):
                 trail.emit(i, stage)
                 trail.emit(i, "released")
             self.assertEqual(status(trail.path)["receipts"], 1)
+
+
+class SalaryFormTests(unittest.IsolatedAsyncioTestCase):
+    async def test_owner_maps_optional_ote_and_required_range(self):
+        from types import SimpleNamespace
+        from unittest.mock import AsyncMock
+        from profile_owner import ProfileOwner
+
+        for label, kind, required, expected in (
+            ("OTE", "number", False, "50000"),
+            ("Total compensation", "text", True, "EUR 45000–55000"),
+            ("Salary", "select-one", True, "45.000 – 55.000 EUR"),
+        ):
+            with self.subTest(label=label):
+                def locate(selector):
+                    return SimpleNamespace(
+                        count=AsyncMock(return_value=int(selector in {
+                            "form", 'form [name="pay"]', 'form button[type="submit"]'
+                        })),
+                        inner_text=AsyncMock(return_value="Submit" if "button" in selector else "Role"),
+                        evaluate_all=AsyncMock(return_value=[["pay", kind, label, required, label, ""]]),
+                        all_inner_texts=AsyncMock(return_value=["Select", "45.000 – 55.000 EUR"]),
+                    )
+
+                url = "https://example.invalid/job/1"
+                owner = SimpleNamespace(
+                    fresh=lambda: True, today=datetime.date.today(), url=url, title="Role",
+                    page=SimpleNamespace(url=url, locator=locate), notice_link=None, history=[],
+                    aliases={label.casefold(): BASE}, raw={BASE: "EUR 50000 gross annual"},
+                    pay=dict(value=50000, rangeMin=45000, rangeMax=55000),
+                    optional_pay=True, answers={},
+                )
+                controls = await ProfileOwner.discover(owner)
+                self.assertEqual(controls[0][0], "select" if kind == "select-one" else "text")
+                self.assertEqual(controls[0][2], [BASE])
+                self.assertEqual(owner.answers[BASE], expected)
 
 
 class ReconciliationTests(unittest.IsolatedAsyncioTestCase):
