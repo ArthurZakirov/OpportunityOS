@@ -9,7 +9,7 @@ description: Discover, evaluate, deduplicate, and store VC-backed AI startup job
 
 Use this skill to find roles at VC-backed AI companies in Munich, Germany, DACH, or remote Europe, then evaluate and store them in a tracker or Notion database.
 
-For personalized job searches, use the installed `job-application-operator` skill’s **Job selection** procedure before choosing search criteria and on each listing before shortlisting or scoring. Use verified private filters and rank only eligible roles. If the procedure or source is unavailable, stop personalized selection. Treat the examples below as search ideas subordinate to those filters.
+Apply the user’s confirmed search criteria before shortlisting or scoring. Treat the examples below as search ideas.
 
 The skill is role-flexible. It should search across adjacent titles, not only one narrow title family.
 

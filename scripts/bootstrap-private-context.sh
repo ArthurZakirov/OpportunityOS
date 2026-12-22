@@ -12,4 +12,4 @@ if [[ ! -e "$root" && -n "$remote" ]]; then
 fi
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export SELF_SOURCE_REPO="$root"
-exec uv run --script "$script_dir/../skills/job-application-operator/scripts/check_context.py"
+exec uv run --script "$script_dir/../skills/private-context-bootstrap/scripts/check_context.py"

@@ -9,9 +9,9 @@ description: Set up, maintain, and use a Notion opportunity database as the syst
 
 Use this skill when a Notion database should act as the system of record for opportunity workflows.
 
-The database owns discovery, deduplication, scoring, rationale, application handoff, and post-action status. Hand off one opportunity per worker. For authorized job batches use the `job-application-operator` parallel queue and refill slots as workers finish or park drafts.
+The database tracks discovery, deduplication, scoring, rationale, application handoff and post-action status.
 
-For jobs, use the installed `job-application-operator` skill’s **Job selection** procedure before personalized discovery inserts, scoring and handoff. Only eligible roles advance. If the procedure or private source is unavailable, stop personalized selection. Preserve existing records unless an update is authorized.
+Use the user’s confirmed criteria for personalized discovery, scoring and handoff. Preserve existing records unless an update is authorized.
 
 For jobs, prefer permitted direct employer or ATS routes. Accept manually supplied links or authorized official feeds. Never automate LinkedIn discovery, URL collection, outbound clicks, Easy Apply, Notes or tracking. Hand off LinkedIn-only applications manually and prevent duplicate attempts.
 
@@ -156,15 +156,15 @@ Keep the value separate from the reasoning:
 
 Do not put sentences like `not captured; verify directly` in `Salary Range`.
 
-## Application Handoff Per Worker
+## Application Handoff
 
-Before invoking an execution skill:
+Prepare each selected opportunity for handoff.
 
 1. Fetch the database schema.
 2. Recheck job eligibility before changing status. Select one eligible row by status and score, normally highest `Priority Score` where `Status` is `To do`.
 3. Confirm the row has a valid `URL`.
-4. For batches, require a successful exclusive queue claim before any authorized update to `In progress`. The coordinator alone updates the tracker.
-5. Pass a compact handoff object to `job-application-operator`.
+4. Check for an existing application or active draft before any authorized update to `In progress`.
+5. Provide the handoff details below.
 
 Handoff object:
 
@@ -183,11 +183,11 @@ location:
 statusBefore:
 ```
 
-The application operator should work on exactly that one job, then return a structured outcome.
+Request a structured outcome for the selected job.
 
 ## Writeback After Application
 
-After execution, the coordinator updates the Notion row only when authorized. Preserve the private ledger as the claim and receipt authority. Record these outcomes:
+Update the Notion row only when authorized and supported by evidence. Record these outcomes.
 
 - `Status`: `Ready to apply`, `Submitted`, `Human blocked`, `Closed`, or another application-stage value
 - `Rationale`: append concise application outcome notes if they materially change the decision

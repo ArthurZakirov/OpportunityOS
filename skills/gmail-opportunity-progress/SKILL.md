@@ -14,7 +14,7 @@ This skill replaces brittle keyword-only Gmail filtering with a two-stage workfl
 1. Use deterministic Gmail queries to reduce the inbox to likely opportunity messages.
 2. Use message content, sender, subject, thread context, and tracker rows to classify the real application event.
 
-Do not invoke or modify `job-application-operator` from this skill. This skill tracks outcomes after applications have been submitted or when companies send next-step instructions.
+This skill tracks outcomes after applications have been submitted or when companies send next-step instructions.
 
 ## Tool Boundary
 

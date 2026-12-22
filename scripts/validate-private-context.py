@@ -54,7 +54,7 @@ def main() -> int:
     args = parser.parse_args()
 
     private_home = Path(args.private_home).expanduser()
-    checker = Path(__file__).resolve().parents[1] / "skills/job-application-operator/scripts/check_context.py"
+    checker = Path(__file__).resolve().parents[1] / "skills/private-context-bootstrap/scripts/check_context.py"
     result = subprocess.run(
         ["uv", "run", "--script", str(checker)],
         env={**os.environ, "SELF_SOURCE_REPO": str(private_home)},

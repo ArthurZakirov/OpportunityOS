@@ -22,7 +22,7 @@ Start by determining:
 
 For jobs, prefer permitted direct employer or ATS routes. Accept manually supplied links or authorized official feeds. Never automate LinkedIn discovery, URL collection, outbound clicks, Easy Apply, Notes or tracking. Hand off LinkedIn-only applications manually and prevent duplicate attempts.
 
-For personalized job searches, use the installed `job-application-operator` skill’s **Job selection** procedure before choosing search criteria and on each listing before shortlisting or scoring. Use verified private filters and rank only eligible roles. If the procedure or source is unavailable, stop personalized selection.
+For personalized job searches, use the user’s confirmed criteria to choose search terms and assess each listing before shortlisting or scoring.
 
 If neither the user nor the verified policy provides criteria, stop and ask for them before opening sites. Extract:
 
@@ -99,7 +99,7 @@ Treat this skill as human-in-the-loop by default.
 AI-safe tasks usually include:
 
 - Filling known, low-risk fields the user has already provided
-- Drafting short bios or first-message variants for approval. For job motivation and cover letters, skip optional fields and use `job-application-operator` for mandatory drafting.
+- Drafting short bios or first-message variants for approval.
 - Selecting dropdown values that directly map to user-provided data
 - Saving progress up to the point where a human checkpoint appears
 
@@ -136,7 +136,7 @@ Use [criteria-patterns.md](references/criteria-patterns.md) to adapt the intake 
 
 Use [tracker-fields.md](references/tracker-fields.md) to decide which columns must be populated before handing off a shortlist.
 
-For job applications, this skill owns discovery, scoring, shortlist tracking, and action URL collection. For an authorized batch, use the `job-application-operator` parallel queue with one posting per worker. For a single selected job, switch to `job-application-operator` for schema-driven field inventory, private-profile loading, document upload, logging, and submit-or-stop decisions.
+For jobs, hand off the shortlist with the verified application URLs and supporting evidence.
 
 ## Failure Modes
 
