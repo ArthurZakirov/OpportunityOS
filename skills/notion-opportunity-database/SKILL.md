@@ -9,7 +9,13 @@ description: Set up, maintain, and use a Notion opportunity database as the syst
 
 Use this skill when a Notion database should act as the system of record for opportunity workflows.
 
-The database tracks discovery, deduplication, scoring, rationale, application handoff and post-action status.
+Use the database to track these parts of each opportunity’s history.
+
+- Discovery
+- Duplicate checks
+- Score and rationale
+- Application handoff
+- Status after each action
 
 Use the user’s confirmed criteria for personalized discovery, scoring and handoff. Preserve existing records unless an update is authorized.
 
@@ -160,13 +166,11 @@ Do not put sentences like `not captured; verify directly` in `Salary Range`.
 
 Prepare each selected opportunity for handoff.
 
-1. Fetch the database schema.
-2. Recheck job eligibility before changing status. Select one eligible row by status and score, normally highest `Priority Score` where `Status` is `To do`.
-3. Confirm the row has a valid `URL`.
-4. Check for an existing application or active draft before any authorized update to `In progress`.
-5. Provide the handoff details below.
-
-Handoff object:
+1. **Inspect the schema.** Fetch the current database properties.
+2. **Select an eligible row.** Recheck eligibility before changing status. Normally choose the highest `Priority Score` among eligible rows with `Status` set to `To do`.
+3. **Verify the link.** Confirm the row has a valid `URL`.
+4. **Prevent duplicates.** Check for an existing application or active draft before any authorized update to `In progress`.
+5. **Prepare the handoff.** Provide the selected row’s details using the following structure.
 
 ```yaml
 source: notion
