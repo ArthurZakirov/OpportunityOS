@@ -232,10 +232,27 @@ finalStatus:
 
 Pause affected workers before applying a reusable correction. Trace the decision through the private policy, skill instructions and executable mappings.
 
-**Scope.** Apply these steps even outside an active application. Honor temporary instructions without saving them. Do not wait for submission or ask again to save an authorized reusable fact. Never use a real form to test learning.
+**Scope.** Apply these steps even outside an active application.
+
+Observe these safeguards throughout the process.
+
+- Honor temporary instructions without saving them.
+- Save authorized reusable facts immediately without asking again.
+- Never use a real form to test learning.
+
+Follow these steps before resuming work.
 
 1. **Verify the source.** Run the private source check first. Inspect existing values, references, aliases and competing defaults. Use the private repository workflow and verify private visibility before pushing. If blocked, report the unsaved change without creating a fallback cache.
-2. **Update private data.** Update the existing shared profile for shared facts, the application profile for domain facts and the field policy for routing, preferences and answer permissions. Use the manifest for document references. Reuse existing keys and reference values instead of copying them across portals. Record confirmation date and scope. Restrict employer-specific answers to that employer and relevant question.
+2. **Update private data.** Choose the destination by the kind of information.
+
+   | Destination | What belongs there |
+   | --- | --- |
+   | Shared profile | Facts used across domains |
+   | Application profile | Job application facts |
+   | Field policy | Routing, preferences and answer permissions |
+   | Document manifest | Document references |
+
+   Reuse existing keys and references across portals. Record confirmation date and scope. Restrict employer-specific answers to that employer and relevant question.
 3. **Correct the workflow.** Fix conflicting skill instructions, executable mappings and private defaults at their canonical sources. Preserve unrelated facts and narrower exceptions. Never persist guesses, secrets, credentials, temporary decisions or one-off consent. Do not infer broader disclosure, filling or submission authority.
 4. **Test locally.** Validate YAML and reference resolution. Test the original question, an equivalent alias and a negative or out-of-scope case.
 5. **Verify installation.** After landing, refresh the installed skill if changed. Run `scripts/check_context.py` in a fresh process. Verify the returned revision and resolve the corrected answer from the returned paths without conversation context. Resume affected workers only after verification. Report any propagation gap.

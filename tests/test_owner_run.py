@@ -84,6 +84,11 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(salary_answer(pay, "select-one", ("€40,000", "€50,000")), "€50,000")
         with self.assertRaises(ValueError):
             salary_answer(pay, "select-one", ("USD 50000", "50000 per month"))
+        for label in ("€50,000 per year", "50000 EUR/yr", "50.000 € jährlich", "€45,000–55,000 p.a."):
+            with self.subTest(label=label):
+                self.assertEqual(salary_answer(pay, "select-one", ("50000 per month", label)), label)
+        with self.assertRaises(ValueError):
+            salary_answer(pay, "select-one", ("€50,000", "50000 EUR/year"))
         self.assertNotIn("current salary", aliases)
         pay["rangeMax"] = 49000
         self.assertNotIn(BASE, approved(shared, profile, policy, datetime.date.today())[0])

@@ -2,6 +2,7 @@
 
 import datetime
 import re
+from typing import TypedDict
 
 from application_owners import require
 
@@ -128,15 +129,23 @@ def option(key, value, options):
     return matches[0]
 
 
-def salary_answer(pay: dict, kind: str, options: tuple[str, ...] = ()) -> str:
+class AnnualPay(TypedDict):
+    value: int
+    rangeMin: int
+    rangeMax: int
+
+
+def _normalize_salary_label(label: str) -> str:
+    amount = re.sub(r"(?<=\d)[., ](?=\d{3}\b)", "", label.casefold())
+    amount = re.sub(r"eur|€|\s", "", amount).replace("–", "-")
+    return re.sub(r"(?:peryear|/year|/yr|annually|perannum|p\.?a\.?|projahr|/jahr|jährlich)$", "", amount)
+
+
+def salary_answer(pay: AnnualPay, kind: str, options: tuple[str, ...] = ()) -> str:
     if kind == "select-one":
-        matches = []
         target = {str(pay["value"]), f"{pay['rangeMin']}-{pay['rangeMax']}"}
-        for label in options:
-            amounts = re.sub(r"(?<=\d)[., ](?=\d{3}\b)", "", label.casefold())
-            amounts = re.sub(r"eur|€|\s", "", amounts).replace("–", "-")
-            if amounts in target:
-                matches.append(label)
+        matches = [label for label in options if _normalize_salary_label(label) in target]
+
         require(len(matches) == 1)
         return matches[0]
     if kind == "number":
